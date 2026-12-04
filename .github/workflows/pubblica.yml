@@ -40,10 +40,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Scarica il codice
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Prepara Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           # Stessa versione usata per provare l'app durante lo sviluppo:
           # cosi' la versione online e' compilata come quella verificata.
@@ -59,7 +59,7 @@ jobs:
         run: npm run build
 
       - name: Prepara i file per la pubblicazione
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: ./dist
 
@@ -73,4 +73,4 @@ jobs:
     steps:
       - name: Metti online
         id: messa-online
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
