@@ -6,8 +6,8 @@
 
 **La tua routine settimanale, ricordata all'orario giusto.**
 
-Allenamenti, pasti e controllo del peso in un piano che si ripete ogni settimana.<br>
-Aegis ti avvisa sul telefono, ti chiede se l'hai fatto e costruisce lo storico.
+Allenamenti e controllo del peso in un piano che si ripete ogni settimana.<br>
+Aegis ti avvisa sul telefono, ti chiede se l'hai fatto e ti mostra il mese a colpo d'occhio.
 
 [**Apri l'app →**](https://francyfibra-ai.github.io/Aegis-v.-0.1/)
 
@@ -21,14 +21,24 @@ Aegis ti avvisa sul telefono, ti chiede se l'hai fatto e costruisce lo storico.
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/schermate/piano.png" width="250" alt="Schermata del piano settimanale"></td>
-    <td align="center" width="33%"><img src="docs/schermate/maschera.png" width="250" alt="Maschera di conferma: l'hai fatto?"></td>
-    <td align="center" width="33%"><img src="docs/schermate/peso.png" width="250" alt="Schermata del peso con il grafico"></td>
+    <td align="center" width="33%"><img src="docs/schermate/piano.png" width="250" alt="Calendario del mese"></td>
+    <td align="center" width="33%"><img src="docs/schermate/giorno.png" width="250" alt="Dettaglio di un giorno con gli esiti da correggere"></td>
+    <td align="center" width="33%"><img src="docs/schermate/riepilogo.png" width="250" alt="Riepilogo del mese"></td>
   </tr>
   <tr>
-    <td align="center"><b>Il piano</b><br><sub>La settimana giorno per giorno. Oggi è in evidenza, con il conto di quanto hai fatto.</sub></td>
-    <td align="center"><b>«L'hai fatto?»</b><br><sub>Compare quando tocchi una notifica e quando apri l'app con eventi ancora da confermare.</sub></td>
+    <td align="center"><b>Il mese</b><br><sub>Verde se è tutto fatto, rosso se è tutto saltato, diviso se è misto. La settimana corrente è incorniciata.</sub></td>
+    <td align="center"><b>Un giorno</b><br><sub>Toccando una casella si vedono gli eventi di quella data, e gli esiti si segnano o si correggono.</sub></td>
+    <td align="center"><b>Il riepilogo</b><br><sub>Completamento, andamento per giorno, orario e allenamento, confronto col mese prima.</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/schermate/maschera.png" width="250" alt="Maschera di conferma: l'hai fatto?"></td>
+    <td align="center"><img src="docs/schermate/peso.png" width="250" alt="Schermata del peso con il grafico"></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td align="center"><b>«L'hai fatto?»</b><br><sub>Compare quando tocchi una notifica e quando apri l'app con eventi di oggi ancora da confermare.</sub></td>
     <td align="center"><b>Il peso</b><br><sub>Il valore attuale, le variazioni e l'andamento per settimane, mesi o anni.</sub></td>
+    <td></td>
   </tr>
 </table>
 
@@ -36,7 +46,10 @@ Aegis ti avvisa sul telefono, ti chiede se l'hai fatto e costruisce lo storico.
 
 ## Cosa fa
 
-- **🗓️ Un piano che si ripete.** Gli eventi si scrivono una volta sola, con giorno e orario, e valgono ogni settimana. Ci sono tre tipi: 🏋️ allenamento, 🍽️ pasto e ⚖️ peso.
+- **🗓️ Un piano che si ripete.** Gli eventi si scrivono una volta sola, con giorno e orario, e valgono ogni settimana. I tipi sono 🏋️ allenamento e ⚖️ peso. Il 🍽️ pasto esiste ancora nei dati, ma è nascosto dall'app e dalle notifiche.
+- **📅 Il calendario del mese.** Ogni giorno è colorato secondo com'è andato, e la settimana corrente è mostrata in dettaglio. Fatto e Saltato si salvano per la singola data, e si correggono in qualsiasi momento toccando il giorno.
+- **🕰️ Il passato non cambia.** Spostare o eliminare un evento vale da oggi in poi: i giorni passati restano com'erano, e i riepiloghi restano veri.
+- **📊 Il riepilogo del mese.** Fatti, saltati, non segnati e percentuale di completamento, con l'andamento per giorno della settimana, per fascia oraria e per allenamento, confrontati col mese precedente. Nei primi giorni del mese un avviso ricorda che il riepilogo è pronto.
 - **🔔 Promemoria puntuali.** All'orario previsto arriva una notifica, anche ad app chiusa e con il telefono bloccato.
 - **✓ Fatto o saltato.** Toccando la notifica, Aegis si apre e ti chiede com'è andata. Se la notifica l'hai ignorata, la domanda compare la prossima volta che apri l'app, un evento alla volta.
 - **⚖️ Il peso nel tempo.** Le pesate disegnano un grafico. Se indichi un obiettivo (perdere, mantenere o aumentare), le variazioni si colorano di conseguenza.
@@ -94,7 +107,11 @@ Le altre scelte, con le alternative scartate, sono in [docs/scelte-tecniche.md](
 ├── src/
 │   ├── App.jsx                     struttura generale e navigazione
 │   ├── components/
-│   │   ├── PaginaPiano.jsx         il piano settimanale
+│   │   ├── PaginaPiano.jsx         calendario, settimana corrente e riepilogo
+│   │   ├── Calendario.jsx          la griglia del mese
+│   │   ├── EsitiDelGiorno.jsx      gli eventi di una data, da segnare o correggere
+│   │   ├── RiepilogoMese.jsx       il riepilogo del mese
+│   │   ├── PianoSettimanale.jsx    il piano che si ripete, da modificare
 │   │   ├── PaginaPeso.jsx          peso attuale, variazioni e grafico
 │   │   ├── PaginaSetup.jsx         accesso, promemoria, diagnostica, copie di sicurezza
 │   │   ├── MascheraConferma.jsx    la domanda «l'hai fatto?»
@@ -103,6 +120,7 @@ Le altre scelte, con le alternative scartate, sono in [docs/scelte-tecniche.md](
 │   │   └── GraficoPeso.jsx         il grafico, in SVG
 │   └── lib/
 │       ├── modello.js              la forma dei dati: eventi, pesate, risposte
+│       ├── calendario.js           i conti del calendario e del riepilogo
 │       ├── archivio.js             l'unico punto che legge e salva i dati
 │       ├── archivioLocale.js       …nella memoria del telefono
 │       ├── archivioRemoto.js       …nel database online
@@ -117,6 +135,7 @@ Le altre scelte, con le alternative scartate, sono in [docs/scelte-tecniche.md](
 ├── supabase/
 │   ├── schema.sql                  tabelle e regole di protezione
 │   ├── schema-notifiche.sql        iscrizioni e storico degli invii
+│   ├── migrazione-calendario.sql   periodo di validità degli eventi, orario e tipo nelle risposte
 │   ├── cron.sql                    la sveglia
 │   ├── stato-sveglia.sql           permette all'app di sapere se la sveglia gira
 │   └── functions/promemoria/       la funzione che manda i promemoria
