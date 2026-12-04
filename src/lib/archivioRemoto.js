@@ -97,6 +97,9 @@ function eventoDaRiga(riga) {
     tipo: riga.tipo,
     titolo: riga.titolo,
     orario: riga.orario,
+    // Il periodo in cui l'evento e' nel piano (vedi migrazione-calendario.sql)
+    attivoDal: riga.attivo_dal,
+    archiviatoIl: riga.archiviato_il || null,
   }
 }
 
@@ -107,6 +110,8 @@ function rispostaDaRiga(riga) {
     titolo: riga.titolo,
     data: riga.data,
     stato: riga.stato,
+    orario: riga.orario || null,
+    tipo: riga.tipo || null,
   }
 }
 
@@ -134,7 +139,7 @@ export const archivioRemoto = {
   async leggiEventi() {
     const { data, error } = await supabase
       .from('eventi')
-      .select('id, giorno, tipo, titolo, orario')
+      .select('id, giorno, tipo, titolo, orario, attivo_dal, archiviato_il')
       .order('giorno')
       .order('orario')
 
@@ -153,6 +158,7 @@ export const archivioRemoto = {
         tipo: dati.tipo,
         titolo: dati.titolo.trim(),
         orario: dati.orario,
+        attivo_dal: dati.attivoDal,
       })
       .select()
       .single()
@@ -169,6 +175,7 @@ export const archivioRemoto = {
     if (modifiche.tipo !== undefined) cambi.tipo = modifiche.tipo
     if (modifiche.titolo !== undefined) cambi.titolo = modifiche.titolo.trim()
     if (modifiche.orario !== undefined) cambi.orario = modifiche.orario
+    if (modifiche.archiviatoIl !== undefined) cambi.archiviato_il = modifiche.archiviatoIl
 
     const { data, error } = await supabase
       .from('eventi')
@@ -203,9 +210,51 @@ export const archivioRemoto = {
         tipo: e.tipo,
         titolo: e.titolo,
         orario: e.orario,
+        ...(e.attivoDal ? { attivo_dal: e.attivoDal } : {}),
+        archiviato_il: e.archiviatoIl || null,
       }))
       const { error } = await supabase.from('eventi').insert(righe)
       segnala(error, 'salvare il piano')
+    }
+
+    return this.notificaEventi()
+  },
+
+  /**
+   * Mette un piano nuovo al posto di quello attuale SENZA toccare il
+   * passato: gli eventi che erano gia' in programma nei giorni scorsi
+   * vengono archiviati da oggi, quelli nati oggi si tolgono e basta.
+   * Serve al piano di esempio e al ripristino da copia di sicurezza.
+   */
+  async rinnovaPiano(nuovi, oggi) {
+    const utente = await utenteCollegato()
+
+    const { error: erroreArchivio } = await supabase
+      .from('eventi')
+      .update({ archiviato_il: oggi })
+      .eq('utente', utente)
+      .is('archiviato_il', null)
+      .lt('attivo_dal', oggi)
+    segnala(erroreArchivio, 'archiviare il piano precedente')
+
+    const { error: erroreTogli } = await supabase
+      .from('eventi')
+      .delete()
+      .eq('utente', utente)
+      .is('archiviato_il', null)
+    segnala(erroreTogli, 'togliere il piano precedente')
+
+    if (nuovi.length > 0) {
+      const righe = nuovi.map((e) => ({
+        utente,
+        giorno: e.giorno,
+        tipo: e.tipo,
+        titolo: e.titolo,
+        orario: e.orario,
+        attivo_dal: oggi,
+      }))
+      const { error } = await supabase.from('eventi').insert(righe)
+      segnala(error, 'salvare il piano nuovo')
     }
 
     return this.notificaEventi()
@@ -297,14 +346,14 @@ export const archivioRemoto = {
   async leggiRisposte() {
     const { data, error } = await supabase
       .from('risposte')
-      .select('id, evento, titolo, data, stato')
+      .select('id, evento, titolo, data, stato, orario, tipo')
       .order('data', { ascending: false })
 
     segnala(error, 'leggere lo storico')
     return (data || []).map(rispostaDaRiga)
   },
 
-  async salvaRisposta({ evento, titolo, data: giorno, stato }) {
+  async salvaRisposta({ evento, titolo, data: giorno, stato, orario = null, tipo = null }) {
     const utente = await utenteCollegato()
 
     // Il vincolo di unicita' su (utente, evento, data) fa si' che
@@ -313,7 +362,7 @@ export const archivioRemoto = {
     const { data, error } = await supabase
       .from('risposte')
       .upsert(
-        { utente, evento, titolo, data: giorno, stato, registrato_il: new Date().toISOString() },
+        { utente, evento, titolo, data: giorno, stato, orario, tipo, registrato_il: new Date().toISOString() },
         { onConflict: 'utente,evento,data' }
       )
       .select()
@@ -348,12 +397,29 @@ export const archivioRemoto = {
         titolo: r.titolo || '',
         data: r.data,
         stato: r.stato,
+        orario: r.orario || null,
+        tipo: r.tipo || null,
       }))
       const { error } = await supabase.from('risposte').insert(righe)
       segnala(error, 'salvare lo storico')
     }
 
     return this.notificaRisposte()
+  },
+
+  /**
+   * Sposta le risposte da una versione di un evento alla successiva,
+   * a partire da un certo giorno: quando cambi orario a un evento,
+   * la risposta gia' data oggi segue la versione nuova.
+   */
+  async spostaRisposte(daEvento, aEvento, dalGiorno) {
+    const { error } = await supabase
+      .from('risposte')
+      .update({ evento: aEvento })
+      .eq('evento', daEvento)
+      .gte('data', dalGiorno)
+    segnala(error, 'aggiornare le risposte')
+    await this.notificaRisposte()
   },
 
   iscrivitiRisposte(callback) {

@@ -116,6 +116,8 @@ export const archivioLocale = {
       tipo: dati.tipo,
       titolo: dati.titolo.trim(),
       orario: dati.orario,
+      attivoDal: dati.attivoDal,
+      archiviatoIl: null,
     }
     await contenitoreEventi.scrivi([...eventi, evento])
     return evento
@@ -146,6 +148,26 @@ export const archivioLocale = {
 
   async sostituisciEventi(eventi) {
     return contenitoreEventi.scrivi([...eventi])
+  },
+
+  /** Come in archivioRemoto: un piano nuovo, senza toccare il passato. */
+  async rinnovaPiano(nuovi, oggi) {
+    const eventi = await contenitoreEventi.leggi()
+    const tenuti = eventi
+      // quelli nati oggi e ancora nel piano si tolgono e basta
+      .filter((e) => e.archiviatoIl || (e.attivoDal || '') < oggi)
+      // quelli con un passato si archiviano da oggi
+      .map((e) => (e.archiviatoIl ? e : { ...e, archiviatoIl: oggi }))
+    const aggiunti = nuovi.map((e) => ({
+      id: nuovoId(),
+      giorno: e.giorno,
+      tipo: e.tipo,
+      titolo: e.titolo,
+      orario: e.orario,
+      attivoDal: oggi,
+      archiviatoIl: null,
+    }))
+    return contenitoreEventi.scrivi([...tenuti, ...aggiunti])
   },
 
   iscrivitiEventi(callback) {
@@ -221,7 +243,7 @@ export const archivioLocale = {
    * Una sola risposta per evento per giorno: rispondere di nuovo
    * corregge la precedente invece di aggiungerne una seconda.
    */
-  async salvaRisposta({ evento, titolo, data, stato }) {
+  async salvaRisposta({ evento, titolo, data, stato, orario = null, tipo = null }) {
     const risposte = await contenitoreRisposte.leggi()
 
     const esistente = risposte.find((r) => r.evento === evento && r.data === data)
@@ -229,10 +251,10 @@ export const archivioLocale = {
     let elenco
 
     if (esistente) {
-      salvata = { ...esistente, stato, titolo }
+      salvata = { ...esistente, stato, titolo, orario, tipo }
       elenco = risposte.map((r) => (r === esistente ? salvata : r))
     } else {
-      salvata = { id: nuovoIdRisposta(), evento, titolo, data, stato }
+      salvata = { id: nuovoIdRisposta(), evento, titolo, data, stato, orario, tipo }
       elenco = [...risposte, salvata]
     }
 
@@ -250,6 +272,14 @@ export const archivioLocale = {
 
   async sostituisciRisposte(risposte) {
     return contenitoreRisposte.scrivi([...risposte])
+  },
+
+  /** Come in archivioRemoto: le risposte seguono la versione nuova dell'evento. */
+  async spostaRisposte(daEvento, aEvento, dalGiorno) {
+    const risposte = await contenitoreRisposte.leggi()
+    await contenitoreRisposte.scrivi(
+      risposte.map((r) => (r.evento === daEvento && r.data >= dalGiorno ? { ...r, evento: aEvento } : r))
+    )
   },
 
   iscrivitiRisposte(callback) {

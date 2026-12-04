@@ -17,6 +17,7 @@
 import { archivioLocale } from './archivioLocale.js'
 import { archivioRemoto } from './archivioRemoto.js'
 import { supabaseConfigurato } from './configurazione.js'
+import { dataInTesto } from './modello.js'
 
 // Quale dei due e' in uso adesso. Si parte sempre dal locale:
 // finche' non sappiamo se sei collegato, i dati del telefono ci sono
@@ -95,25 +96,83 @@ export function inLinea() {
    Eventi del piano settimanale
    ================================================================== */
 
+/*
+  IL PIANO HA UNA STORIA
+  Ogni evento ha un periodo di validita' (attivoDal, archiviatoIl): cosi'
+  il calendario sa cosa era in programma in qualunque giorno passato.
+  Le regole sono tutte qui, uguali per l'archivio online e per quello
+  sul telefono:
+   - eliminare un evento che ha un passato lo ARCHIVIA da oggi;
+   - cambiarne giorno, orario o tipo chiude la versione vecchia e ne
+     apre una nuova da oggi (le risposte di oggi seguono la nuova);
+   - cambiarne solo il titolo e' una modifica normale;
+   - un evento nato oggi si modifica e si elimina normalmente.
+*/
+
+/** Gli eventi in programma adesso: il piano settimanale di oggi. */
 export async function leggiEventi() {
+  const tutti = await attivo.leggiEventi()
+  return tutti.filter((e) => !e.archiviatoIl)
+}
+
+/** Tutti gli eventi, anche archiviati: servono al calendario. */
+export async function leggiStoricoEventi() {
   return attivo.leggiEventi()
 }
 
 export async function creaEvento(dati) {
-  return attivo.creaEvento(dati)
+  return attivo.creaEvento({ ...dati, attivoDal: dataInTesto() })
+}
+
+/** Ha un passato? Cioe': era gia' nel piano prima di oggi. */
+function haUnPassato(evento) {
+  return (evento.attivoDal || '') < dataInTesto()
 }
 
 export async function aggiornaEvento(id, modifiche) {
-  return attivo.aggiornaEvento(id, modifiche)
+  const tutti = await attivo.leggiEventi()
+  const evento = tutti.find((e) => e.id === id)
+  if (!evento) throw new Error('Evento non trovato.')
+
+  const cambiaQuando =
+    (modifiche.giorno !== undefined && modifiche.giorno !== evento.giorno) ||
+    (modifiche.orario !== undefined && modifiche.orario !== evento.orario) ||
+    (modifiche.tipo !== undefined && modifiche.tipo !== evento.tipo)
+
+  if (!cambiaQuando || !haUnPassato(evento)) {
+    return attivo.aggiornaEvento(id, modifiche)
+  }
+
+  // Versione nuova da oggi; la vecchia resta nei giorni passati
+  const oggi = dataInTesto()
+  const nuovo = await attivo.creaEvento({
+    giorno: modifiche.giorno ?? evento.giorno,
+    tipo: modifiche.tipo ?? evento.tipo,
+    titolo: modifiche.titolo ?? evento.titolo,
+    orario: modifiche.orario ?? evento.orario,
+    attivoDal: oggi,
+  })
+  await attivo.aggiornaEvento(id, { archiviatoIl: oggi })
+  await attivo.spostaRisposte(id, nuovo.id, oggi)
+  return nuovo
 }
 
 export async function eliminaEvento(id) {
+  const tutti = await attivo.leggiEventi()
+  const evento = tutti.find((e) => e.id === id)
+  if (evento && haUnPassato(evento)) {
+    return attivo.aggiornaEvento(id, { archiviatoIl: dataInTesto() })
+  }
   return attivo.eliminaEvento(id)
 }
 
-/** Sostituisce l'intero piano (piano di esempio, ripristino da copia). */
+/**
+ * Mette un piano nuovo al posto di quello attuale (piano di esempio,
+ * ripristino da copia), senza cancellare il passato.
+ */
 export async function sostituisciTutto(eventi) {
-  return attivo.sostituisciEventi(eventi)
+  const nelPiano = eventi.filter((e) => !e.archiviatoIl)
+  return attivo.rinnovaPiano(nelPiano, dataInTesto())
 }
 
 export function iscriviti(callback) {

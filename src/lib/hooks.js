@@ -15,6 +15,7 @@
 import { useEffect, useState } from 'react'
 import {
   leggiEventi,
+  leggiStoricoEventi,
   iscriviti,
   leggiMisurazioni,
   iscrivitiMisurazioni,
@@ -64,6 +65,7 @@ function creaHook(leggi, iscrivitiA, valoreIniziale) {
 }
 
 const hookEventi = creaHook(leggiEventi, iscriviti, [])
+const hookStoricoEventi = creaHook(leggiStoricoEventi, iscriviti, [])
 const hookMisurazioni = creaHook(leggiMisurazioni, iscrivitiMisurazioni, [])
 const hookPreferenze = creaHook(leggiPreferenze, iscrivitiPreferenze, {})
 const hookRisposte = creaHook(leggiRisposte, iscrivitiRisposte, [])
@@ -71,6 +73,12 @@ const hookRisposte = creaHook(leggiRisposte, iscrivitiRisposte, [])
 /** Gli eventi del piano settimanale. */
 export function usaEventi() {
   const { dati, caricamento } = hookEventi()
+  return { eventi: dati, caricamento }
+}
+
+/** Tutti gli eventi, anche quelli archiviati: servono al calendario. */
+export function usaStoricoEventi() {
+  const { dati, caricamento } = hookStoricoEventi()
   return { eventi: dati, caricamento }
 }
 
