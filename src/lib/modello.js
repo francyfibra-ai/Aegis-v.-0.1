@@ -34,11 +34,24 @@ export const GIORNI = [
 // I colori non sono scelti a occhio: sono i primi tre di una palette
 // verificata, gli unici che restano distinguibili anche per chi ha
 // difficolta' a percepire i colori. Non cambiarli a caso.
+//
+// "nascosto: true" toglie un tipo da tutta l'interfaccia e dalle
+// notifiche SENZA cancellare niente: gli eventi restano nel database e
+// tornano visibili rimettendo false. Il Pasto e' nascosto per scelta;
+// la sveglia lo esclude per conto suo (supabase/functions/promemoria).
 export const TIPI_EVENTO = [
   { id: 'allenamento', nome: 'Allenamento', emoji: '🏋️', colore: '#3987e5', richiedeMisura: false },
-  { id: 'pasto', nome: 'Pasto', emoji: '🍽️', colore: '#199e70', richiedeMisura: false },
+  { id: 'pasto', nome: 'Pasto', emoji: '🍽️', colore: '#199e70', richiedeMisura: false, nascosto: true },
   { id: 'peso', nome: 'Peso', emoji: '⚖️', colore: '#d95926', richiedeMisura: true },
 ]
+
+/** I tipi che si vedono nell'app (e si possono scegliere nell'editor). */
+export const TIPI_VISIBILI = TIPI_EVENTO.filter((t) => !t.nascosto)
+
+/** L'evento e' di un tipo visibile? */
+export function eventoVisibile(evento) {
+  return TIPI_VISIBILI.some((t) => t.id === evento.tipo)
+}
 
 // Colori di stato, usati per dire "stai andando nella direzione giusta".
 // Non vengono MAI usati da soli: accanto c'e' sempre una freccia e una scritta,
@@ -316,7 +329,9 @@ export function pianoDiEsempio() {
     [6, 'peso', 'Controllo peso', '08:00'],
   ]
 
-  return bozza.map(([giorno, tipo, titolo, orario]) => ({
+  // Solo i tipi visibili: un piano di esempio con eventi nascosti
+  // sembrerebbe vuoto.
+  return bozza.filter(([, tipo]) => TIPI_VISIBILI.some((t) => t.id === tipo)).map(([giorno, tipo, titolo, orario]) => ({
     id: nuovoId(),
     giorno,
     tipo,

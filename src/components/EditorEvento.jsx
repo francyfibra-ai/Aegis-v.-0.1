@@ -6,7 +6,7 @@
   passiamo un evento gia' esistente oppure no.
 */
 import { useEffect, useState } from 'react'
-import { GIORNI, TIPI_EVENTO, validaEvento } from '../lib/modello.js'
+import { GIORNI, TIPI_VISIBILI, validaEvento } from '../lib/modello.js'
 
 export default function EditorEvento({ evento, giornoIniziale, onSalva, onElimina, onChiudi }) {
   // Stiamo modificando un evento esistente o creandone uno nuovo?
@@ -58,10 +58,10 @@ export default function EditorEvento({ evento, giornoIniziale, onSalva, onElimin
 
         <h2>{inModifica ? 'Modifica evento' : 'Nuovo evento'}</h2>
 
-        {/* --- Tipo: allenamento o pasto --- */}
+        {/* --- Tipo: solo quelli visibili (vedi TIPI_EVENTO in modello.js) --- */}
         <label className="etichetta">Tipo</label>
         <div className="gruppo-scelte">
-          {TIPI_EVENTO.map((t) => (
+          {TIPI_VISIBILI.map((t) => (
             <button
               key={t.id}
               type="button"

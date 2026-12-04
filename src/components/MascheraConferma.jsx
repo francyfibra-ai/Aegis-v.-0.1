@@ -21,7 +21,7 @@
   un tocco distratto e' proprio quello che vogliamo evitare.
 */
 import { useEffect, useState } from 'react'
-import { tipoEvento, ordinaPerOrario, giornoDiOggi, dataInTesto } from '../lib/modello.js'
+import { tipoEvento, ordinaPerOrario, giornoDiOggi, dataInTesto, eventoVisibile } from '../lib/modello.js'
 import { salvaRisposta } from '../lib/archivio.js'
 import { usaEventi, usaRisposte, usaMisurazioni } from '../lib/hooks.js'
 
@@ -100,14 +100,14 @@ export default function MascheraConferma({ eventoDaNotifica, nascosta, onRegistr
 
   // Gli eventi di oggi gia' scattati e ancora senza risposta, in ordine d'orario.
   let inAttesa = ordinaPerOrario(
-    eventi.filter((e) => e.giorno === oggi && e.orario <= ora && !risposto(e))
+    eventi.filter((e) => e.giorno === oggi && eventoVisibile(e) && e.orario <= ora && !risposto(e))
   )
 
   // Arrivando da una notifica, quell'evento va per primo.
   const idNotifica = eventoDaNotifica?.id
   if (idNotifica) {
     const daNotifica = eventi.find((e) => e.id === idNotifica)
-    if (daNotifica && daNotifica.giorno === oggi && !risposto(daNotifica)) {
+    if (daNotifica && daNotifica.giorno === oggi && eventoVisibile(daNotifica) && !risposto(daNotifica)) {
       inAttesa = [daNotifica, ...inAttesa.filter((e) => e.id !== idNotifica)]
     }
   }
@@ -121,7 +121,14 @@ export default function MascheraConferma({ eventoDaNotifica, nascosta, onRegistr
   async function rispondi(stato) {
     setInSalvataggio(true)
     try {
-      await salvaRisposta({ evento: evento.id, titolo: evento.titolo, data: dataDiOggi, stato })
+      await salvaRisposta({
+        evento: evento.id,
+        titolo: evento.titolo,
+        data: dataDiOggi,
+        stato,
+        orario: evento.orario,
+        tipo: evento.tipo,
+      })
       setErrore('')
     } catch (e) {
       setErrore(e.message)

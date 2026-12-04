@@ -35,6 +35,10 @@ const SEGRETO = Deno.env.get('AEGIS_SEGRETO')!
 // Quanti minuti di ritardo si accettano prima di rinunciare a un promemoria
 const FINESTRA_MINUTI = 10
 
+// I tipi di evento nascosti nell'app: non si notificano.
+// Va tenuto allineato con "nascosto: true" in src/lib/modello.js.
+const TIPI_NASCOSTI = ['pasto']
+
 /* ------------------------------------------------------------------
    Accesso al database
    ------------------------------------------------------------------
@@ -116,7 +120,11 @@ async function lavora(soloProva: boolean) {
     `profili?select=utente,nome,fuso_orario&utente=in.(${elenco})`
   )
   const eventi: (Evento & { utente: string })[] = await interroga(
-    `eventi?select=id,utente,giorno,tipo,titolo,orario&utente=in.(${elenco})`
+    // Solo gli eventi nel piano (non archiviati), e senza i tipi nascosti
+    // nell'app: il Pasto non si notifica piu' (vedi TIPI_EVENTO in
+    // src/lib/modello.js). I dati restano nel database.
+    `eventi?select=id,utente,giorno,tipo,titolo,orario&utente=in.(${elenco})` +
+      `&archiviato_il=is.null&tipo=not.in.(${TIPI_NASCOSTI.join(',')})`
   )
 
   // 3. Una persona alla volta
