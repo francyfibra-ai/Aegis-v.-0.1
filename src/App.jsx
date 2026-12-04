@@ -4,8 +4,8 @@
   Tiene l'intestazione, la barra di navigazione in basso, e decide
   quale schermata mostrare tra:
    - Piano: il calendario del mese  (PaginaPiano)
-   - Riepilogo del mese              (PaginaRiepilogo)
    - Peso                            (PaginaPeso)
+   - Riepilogo del mese              (PaginaRiepilogo)
    - Setup e diagnostica             (PaginaSetup)
 */
 import { useEffect, useState } from 'react'
@@ -22,8 +22,8 @@ import { riallineaIscrizione } from './lib/push.js'
 // Le voci della barra in fondo allo schermo.
 const VISTE = [
   { id: 'piano', nome: 'Piano', emoji: '🗓️' },
-  { id: 'riepilogo', nome: 'Riepilogo', emoji: '📊' },
   { id: 'peso', nome: 'Peso', emoji: '⚖️' },
+  { id: 'riepilogo', nome: 'Riepilogo', emoji: '📊' },
   { id: 'setup', nome: 'Setup', emoji: '⚙️' },
 ]
 
