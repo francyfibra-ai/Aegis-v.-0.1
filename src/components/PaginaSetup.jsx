@@ -30,11 +30,13 @@ import { FASI } from '../lib/fasi.js'
 import SchedaAccount from './SchedaAccount.jsx'
 import TrasferimentoDati from './TrasferimentoDati.jsx'
 import SchedaPromemoria from './SchedaPromemoria.jsx'
+import { usaPreferenzaLocale } from '../lib/preferenzeLocali.js'
 
 export default function PaginaSetup({ utente }) {
   const [permesso, setPermesso] = useState(statoPermessoNotifiche())
   const [swPronto, setSwPronto] = useState(false)
   const [messaggio, setMessaggio] = useState('')
+  const [mostraSettimana, setMostraSettimana] = usaPreferenzaLocale('mostraSettimana', false)
 
   // "ref" serve a raggiungere l'elemento nascosto per scegliere un file
   const selettoreFile = useRef(null)
@@ -188,6 +190,25 @@ export default function PaginaSetup({ utente }) {
       </section>
 
       <SchedaPromemoria utente={utente} />
+
+      {/* --- Aspetto della schermata Piano (salvato sul telefono) --- */}
+      <section className="scheda">
+        <h3>Schermata Piano</h3>
+        <label className="opzione">
+          <input
+            type="checkbox"
+            checked={mostraSettimana}
+            onChange={(e) => setMostraSettimana(e.target.checked)}
+          />
+          <span>
+            Mostra settimana sotto il calendario
+            <span className="nota">
+              I giorni della settimana corrente da oggi in poi, con Fatto e Saltato. Vale per questo
+              telefono.
+            </span>
+          </span>
+        </label>
+      </section>
 
       {/* --- Dati e copia di sicurezza --- */}
       <section className="scheda">

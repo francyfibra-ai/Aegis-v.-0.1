@@ -3,11 +3,14 @@
 
   Tiene l'intestazione, la barra di navigazione in basso, e decide
   quale schermata mostrare tra:
-   - Piano settimanale  (PaginaPiano)
-   - Setup e diagnostica (PaginaSetup)
+   - Piano: il calendario del mese  (PaginaPiano)
+   - Riepilogo del mese              (PaginaRiepilogo)
+   - Peso                            (PaginaPeso)
+   - Setup e diagnostica             (PaginaSetup)
 */
 import { useEffect, useState } from 'react'
 import PaginaPiano from './components/PaginaPiano.jsx'
+import PaginaRiepilogo from './components/PaginaRiepilogo.jsx'
 import PaginaPeso from './components/PaginaPeso.jsx'
 import PaginaSetup from './components/PaginaSetup.jsx'
 import MascheraConferma from './components/MascheraConferma.jsx'
@@ -19,6 +22,7 @@ import { riallineaIscrizione } from './lib/push.js'
 // Le voci della barra in fondo allo schermo.
 const VISTE = [
   { id: 'piano', nome: 'Piano', emoji: '🗓️' },
+  { id: 'riepilogo', nome: 'Riepilogo', emoji: '📊' },
   { id: 'peso', nome: 'Peso', emoji: '⚖️' },
   { id: 'setup', nome: 'Setup', emoji: '⚙️' },
 ]
@@ -153,6 +157,7 @@ export default function App() {
             vaiAlPeso={vaiARegistrarePeso}
           />
         )}
+        {schermata === 'riepilogo' && <PaginaRiepilogo />}
         {schermata === 'peso' && (
           <PaginaPeso key={aperturaPeso} apriSubitoEditor={apriEditorPeso} />
         )}

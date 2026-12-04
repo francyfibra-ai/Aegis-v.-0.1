@@ -7,6 +7,7 @@
 */
 import { useEffect, useState } from 'react'
 import { GIORNI, TIPI_VISIBILI, validaEvento } from '../lib/modello.js'
+import { usaTastoIndietro } from '../lib/indietro.js'
 
 export default function EditorEvento({ evento, giornoIniziale, onSalva, onElimina, onChiudi }) {
   // Stiamo modificando un evento esistente o creandone uno nuovo?
@@ -22,8 +23,10 @@ export default function EditorEvento({ evento, giornoIniziale, onSalva, onElimin
   const [errore, setErrore] = useState('')
   const [confermaEliminazione, setConfermaEliminazione] = useState(false)
 
-  // Chiude il pannello con il tasto "indietro" fisico di Android
-  // e con il tasto Esc sul computer.
+  // Chiude il pannello con il tasto "indietro" di Android...
+  usaTastoIndietro(true, onChiudi)
+
+  // ...e con il tasto Esc sul computer.
   useEffect(() => {
     function gestisciTasto(e) {
       if (e.key === 'Escape') onChiudi()

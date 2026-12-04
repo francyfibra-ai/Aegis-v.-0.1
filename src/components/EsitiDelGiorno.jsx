@@ -10,6 +10,8 @@
   - Il peso non si segna: e' "fatto" se quel giorno c'e' una pesata, e il
     pulsante porta alla schermata dove scriverla.
   - Gli eventi futuri si vedono ma non si segnano.
+  - Se c'e' onModifica, toccando l'attivita' si apre l'editor. Le versioni
+    gia' archiviate (il piano com'era in passato) non si modificano.
 */
 import { tipoEvento, formattaPeso } from '../lib/modello.js'
 import { salvaRisposta, eliminaRisposta } from '../lib/archivio.js'
@@ -21,7 +23,7 @@ const ETICHETTE = {
   'in-arrivo': 'In arrivo',
 }
 
-export default function EsitiDelGiorno({ data, esiti, onErrore, vaiAlPeso, eventoInEvidenza }) {
+export default function EsitiDelGiorno({ data, esiti, onErrore, vaiAlPeso, eventoInEvidenza, onModifica }) {
   const ciSonoEventi = esiti.length > 0
 
   async function rispondi(evento, statoAttuale, stato) {
@@ -52,17 +54,25 @@ export default function EsitiDelGiorno({ data, esiti, onErrore, vaiAlPeso, event
       {esiti.map(({ evento, stato, pesata }) => {
         const tipo = tipoEvento(evento.tipo)
         const futuro = stato === 'in-arrivo'
+        const modificabile = Boolean(onModifica) && !evento.archiviatoIl
         return (
           <li
             key={evento.id}
             id={'evento-' + evento.id}
             className={eventoInEvidenza === evento.id ? 'in-evidenza' : undefined}
           >
-            <div className={'evento statico stato-' + stato}>
+            <Riga
+              className={'evento stato-' + stato}
+              onClick={modificabile ? () => onModifica(evento) : undefined}
+              aria-label={modificabile ? `Modifica ${evento.titolo}, alle ${evento.orario}` : undefined}
+            >
               <span className="orario">{evento.orario}</span>
               <span className="barra-tipo" style={{ background: tipo.colore }} aria-hidden="true" />
               <span className="testo-evento">
-                <strong>{evento.titolo}</strong>
+                <strong>
+                  {evento.titolo}
+                  {modificabile && <span className="matita" aria-hidden="true"> ✎</span>}
+                </strong>
                 <span className="nota">
                   {tipo.emoji} {tipo.nome}
                 </span>
@@ -70,7 +80,7 @@ export default function EsitiDelGiorno({ data, esiti, onErrore, vaiAlPeso, event
               <span className={'etichetta-esito ' + stato}>
                 {pesata ? '✓ ' + formattaPeso(pesata.peso) : ETICHETTE[stato]}
               </span>
-            </div>
+            </Riga>
 
             {!futuro && (
               <div className="controlli-risposta">
@@ -108,4 +118,16 @@ export default function EsitiDelGiorno({ data, esiti, onErrore, vaiAlPeso, event
       })}
     </ul>
   )
+}
+
+/** Un pulsante se l'attivita' si puo' modificare, altrimenti un riquadro fisso. */
+function Riga({ onClick, className, children, ...altro }) {
+  if (onClick) {
+    return (
+      <button type="button" className={className} onClick={onClick} {...altro}>
+        {children}
+      </button>
+    )
+  }
+  return <div className={className + ' statico'}>{children}</div>
 }

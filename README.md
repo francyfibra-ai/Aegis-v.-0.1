@@ -47,9 +47,9 @@ Aegis ti avvisa sul telefono, ti chiede se l'hai fatto e ti mostra il mese a col
 ## Cosa fa
 
 - **🗓️ Un piano che si ripete.** Gli eventi si scrivono una volta sola, con giorno e orario, e valgono ogni settimana. I tipi sono 🏋️ allenamento e ⚖️ peso. Il 🍽️ pasto esiste ancora nei dati, ma è nascosto dall'app e dalle notifiche.
-- **📅 Il calendario del mese.** Ogni giorno è colorato secondo com'è andato, e la settimana corrente è mostrata in dettaglio. Fatto e Saltato si salvano per la singola data, e si correggono in qualsiasi momento toccando il giorno.
+- **📅 Il calendario del mese.** Ogni giorno è colorato secondo com'è andato. Toccandolo sale un pop-up con attività, orari e i pulsanti Fatto e Saltato, che si salvano per la singola data e si correggono in qualsiasi momento; da lì si aggiungono e modificano anche le attività. Il pulsante «Oggi» apre subito la giornata in corso. Da Setup si può mostrare anche la settimana sotto il calendario.
 - **🕰️ Il passato non cambia.** Spostare o eliminare un evento vale da oggi in poi: i giorni passati restano com'erano, e i riepiloghi restano veri.
-- **📊 Il riepilogo del mese.** Fatti, saltati, non segnati e percentuale di completamento, con l'andamento per giorno della settimana, per fascia oraria e per allenamento, confrontati col mese precedente. Nei primi giorni del mese un avviso ricorda che il riepilogo è pronto.
+- **📊 Il riepilogo del mese.** Ha una scheda sua: fatti, saltati, non segnati e percentuale di completamento, con l'andamento per giorno della settimana, per fascia oraria e per allenamento, confrontati col mese precedente. Nei primi giorni del mese si apre sul mese appena finito.
 - **🔔 Promemoria puntuali.** All'orario previsto arriva una notifica, anche ad app chiusa e con il telefono bloccato.
 - **✓ Fatto o saltato.** Toccando la notifica, Aegis si apre e ti chiede com'è andata. Se la notifica l'hai ignorata, la domanda compare la prossima volta che apri l'app, un evento alla volta.
 - **⚖️ Il peso nel tempo.** Le pesate disegnano un grafico. Se indichi un obiettivo (perdere, mantenere o aumentare), le variazioni si colorano di conseguenza.
@@ -107,9 +107,11 @@ Le altre scelte, con le alternative scartate, sono in [docs/scelte-tecniche.md](
 ├── src/
 │   ├── App.jsx                     struttura generale e navigazione
 │   ├── components/
-│   │   ├── PaginaPiano.jsx         calendario, settimana corrente e riepilogo
+│   │   ├── PaginaPiano.jsx         il calendario, e la settimana se accesa in Setup
 │   │   ├── Calendario.jsx          la griglia del mese
+│   │   ├── PannelloGiorno.jsx      il pop-up di un giorno
 │   │   ├── EsitiDelGiorno.jsx      gli eventi di una data, da segnare o correggere
+│   │   ├── PaginaRiepilogo.jsx     la scheda Riepilogo, con la scelta del mese
 │   │   ├── RiepilogoMese.jsx       il riepilogo del mese
 │   │   ├── PianoSettimanale.jsx    il piano che si ripete, da modificare
 │   │   ├── PaginaPeso.jsx          peso attuale, variazioni e grafico
@@ -126,6 +128,8 @@ Le altre scelte, con le alternative scartate, sono in [docs/scelte-tecniche.md](
 │       ├── archivioRemoto.js       …nel database online
 │       ├── push.js                 iscrizione del dispositivo alle notifiche
 │       ├── sveglia.js              «la sveglia sta girando?»
+│       ├── indietro.js             il tasto indietro di Android chiude i pop-up
+│       ├── preferenzeLocali.js     impostazioni salvate solo sul telefono
 │       └── statistichePeso.js      i conti dietro al grafico
 │
 ├── public/
