@@ -15,6 +15,13 @@
   --verde: #3ecf8e;
   --rosso: #ff6b6b;
   --raggio: 14px;
+
+  /* Colori degli esiti nel calendario e nel riepilogo. Gli stessi
+     verde e grigio dei pulsanti Fatto/Saltato; il rosso e' smorzato
+     per restare leggibile come sfondo. */
+  --cal-verde: #0f8f3e;
+  --cal-rosso: #b8423f;
+  --cal-grigio: #3a4a57;
 }
 
 * { box-sizing: border-box; }
@@ -885,3 +892,209 @@ code {
 }
 .avviso-sveglia strong { display: block; color: #ffe3e3; font-size: 15px; }
 .avviso-sveglia p { margin: 4px 0 0; }
+
+
+/* ==================================================================
+   Calendario del mese (Calendario.jsx)
+   ================================================================== */
+.calendario { padding: 14px 12px 12px; }
+
+.calendario-testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.calendario-titolo { margin: 0; font-size: 17px; }
+
+.calendario-griglia { display: flex; flex-direction: column; gap: 4px; }
+
+.calendario-riga {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+}
+/* La settimana corrente: incorniciata */
+.calendario-riga.corrente {
+  border-color: var(--accento);
+  background: rgba(78, 163, 255, 0.07);
+}
+.calendario-riga.intestazioni { padding-top: 0; padding-bottom: 0; }
+
+.calendario-intestazione {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--testo-tenue);
+}
+
+.casella {
+  aspect-ratio: 1 / 1;
+  min-height: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 9px;
+  border: 1px solid var(--bordo);
+  background: #121c26;
+  color: var(--testo);
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+.casella.vuota { border: none; background: none; cursor: default; }
+.casella.verde { background: var(--cal-verde); border-color: var(--cal-verde); }
+.casella.rosso { background: var(--cal-rosso); border-color: var(--cal-rosso); }
+.casella.diviso { border-color: transparent; }
+.casella.oggi { outline: 2px solid var(--testo); outline-offset: 1px; }
+.casella.selezionata { outline: 2px solid var(--accento); outline-offset: 1px; }
+
+.casella-numero { font-size: 14px; font-weight: 600; line-height: 1; }
+.casella-conto {
+  font-size: 9.5px;
+  font-weight: 600;
+  opacity: .85;
+  font-variant-numeric: tabular-nums;
+}
+.casella.verde .casella-numero, .casella.rosso .casella-numero,
+.casella.diviso .casella-numero { text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
+
+.calendario-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--testo-tenue);
+}
+.punto {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+.punto.verde { background: var(--cal-verde); }
+.punto.rosso { background: var(--cal-rosso); }
+.punto.grigio { background: var(--cal-grigio); }
+.punto.diviso { background: linear-gradient(to right, var(--cal-verde) 50%, var(--cal-rosso) 50%); }
+
+.torna-oggi { margin: -6px 0 16px; width: 100%; }
+
+.titolo-sezione { margin: 22px 0 10px; font-size: 15px; }
+
+/* Giorni futuri della settimana: piu' tenui */
+.giorno.futuro { opacity: .75; }
+
+/* Un evento nel calendario non e' un pulsante: si risponde sotto */
+.evento.statico { cursor: default; }
+.etichetta-esito {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--testo-tenue);
+}
+.etichetta-esito.fatto { color: #3ecf8e; }
+.etichetta-esito.saltato { color: #ff9b9b; }
+.etichetta-esito.non-segnato { color: #f0b35a; }
+
+/* Avviso "il riepilogo del mese e' pronto" */
+.avviso-riepilogo {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(78, 163, 255, 0.45);
+  background: rgba(78, 163, 255, 0.12);
+  color: var(--testo);
+  font: inherit;
+  font-size: 14.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.avviso-riepilogo span { margin-left: auto; font-size: 20px; color: var(--testo-tenue); }
+
+/* ==================================================================
+   Riepilogo del mese (RiepilogoMese.jsx)
+   ================================================================== */
+.riepilogo h3 { display: flex; align-items: center; }
+.riepilogo h4 {
+  margin: 18px 0 8px;
+  font-size: 12px;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  color: var(--testo-tenue);
+}
+.pillola.tenue { background: var(--bordo); color: var(--testo-tenue); }
+
+.riepilogo-principale {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 8px 0 14px;
+}
+.riepilogo-percentuale strong {
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -1px;
+  margin-right: 6px;
+}
+.riepilogo-confronto {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--testo-tenue);
+}
+.riepilogo-confronto.meglio { color: #3ecf8e; }
+.riepilogo-confronto.peggio { color: #ff9b9b; }
+
+.riepilogo-numeri {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.numero {
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  border-radius: 10px;
+  background: #121c26;
+  border-top: 3px solid var(--cal-grigio);
+}
+.numero.fatti { border-top-color: var(--cal-verde); }
+.numero.saltati { border-top-color: var(--cal-rosso); }
+.numero strong { font-size: 22px; line-height: 1.1; }
+.numero span { font-size: 12.5px; }
+.numero .nota { font-size: 11px; }
+
+.riga-barra { margin: 0 0 10px; }
+.riga-barra-testo {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13.5px;
+  margin-bottom: 4px;
+}
+.riga-barra-valore { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.barra {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #121c26;
+}
+.barra-fatti { background: var(--cal-verde); }
+.barra-saltati { background: var(--cal-rosso); }
+.barra-non-segnati { background: var(--cal-grigio); }
+
+/* Il pulsante accanto al titolo non va mai a capo */
+.riga-titolo .pulsante { white-space: nowrap; flex: 0 0 auto; }

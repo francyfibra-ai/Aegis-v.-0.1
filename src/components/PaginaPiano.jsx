@@ -1,152 +1,122 @@
 /*
   PaginaPiano.jsx
   ---------------------------------------------------------------
-  La schermata principale: il piano settimanale.
-  Mostra i sette giorni, ognuno con i suoi eventi ordinati per orario,
-  e permette di aggiungerne, modificarne ed eliminarne.
+  La schermata principale. Dall'alto:
+   1. il calendario del mese, con la settimana corrente in evidenza;
+   2. la settimana corrente in dettaglio, giorno per giorno, dove si
+      segna Fatto / Saltato;
+   3. il riepilogo del mese mostrato.
+
+  Toccando un giorno del calendario si apre il suo dettaglio, dove si
+  possono segnare o correggere gli esiti di quella data.
+
+  Il piano che si ripete ogni settimana si modifica a parte, dal
+  pulsante "Modifica piano" (PianoSettimanale.jsx).
 */
-import { useEffect, useState } from 'react'
-import {
-  GIORNI,
-  tipoEvento,
-  ordinaPerOrario,
-  giornoDiOggi,
-  pianoDiEsempio,
-  dataInTesto,
-  statoRisposta,
-} from '../lib/modello.js'
-import {
-  creaEvento,
-  aggiornaEvento,
-  eliminaEvento,
-  sostituisciTutto,
-  salvaRisposta,
-  eliminaRisposta,
-  infoArchivio,
-} from '../lib/archivio.js'
-import { usaEventi, usaRisposte } from '../lib/hooks.js'
+import { useEffect, useMemo, useState } from 'react'
+import { giornoDaDataJs, testoInData, dataInTesto, GIORNI, eventoVisibile } from '../lib/modello.js'
+import { usaStoricoEventi, usaRisposte, usaMisurazioni } from '../lib/hooks.js'
 import { iscrittoAllePush } from '../lib/push.js'
 import { usaStatoSveglia, daQuanto } from '../lib/sveglia.js'
-import EditorEvento from './EditorEvento.jsx'
+import {
+  indicizza,
+  esitiDelGiorno,
+  coloreGiorno,
+  settimanaDi,
+  mesePrecedente,
+  meseSuccessivo,
+  NOMI_MESI,
+} from '../lib/calendario.js'
+import Calendario from './Calendario.jsx'
+import EsitiDelGiorno from './EsitiDelGiorno.jsx'
+import RiepilogoMese from './RiepilogoMese.jsx'
+import PianoSettimanale from './PianoSettimanale.jsx'
+
+/** Data e ora attuali, aggiornate ogni mezzo minuto. */
+function usaAdesso() {
+  const leggi = () => {
+    const d = new Date()
+    return {
+      data: dataInTesto(d),
+      orario: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'),
+    }
+  }
+  const [adesso, setAdesso] = useState(leggi)
+  useEffect(() => {
+    const timer = setInterval(() => setAdesso(leggi()), 30 * 1000)
+    return () => clearInterval(timer)
+  }, [])
+  return adesso
+}
+
+/** "Lunedì 2 novembre" */
+function nomeData(data) {
+  const d = testoInData(data)
+  return `${GIORNI[giornoDaDataJs(d)].nome} ${d.getDate()} ${NOMI_MESI[d.getMonth()]}`
+}
 
 export default function PaginaPiano({ vaiAlPeso, eventoDaNotifica, utente }) {
-  const { eventi, caricamento } = usaEventi()
+  const { eventi, caricamento } = usaStoricoEventi()
   const { risposte } = usaRisposte()
+  const { misurazioni } = usaMisurazioni()
+  const adesso = usaAdesso()
 
-  // Quando questo valore non e' null, il pannello di modifica e' aperto.
-  // Contiene { evento } se stiamo modificando, { giorno } se stiamo creando.
-  const [editor, setEditor] = useState(null)
+  const [vista, setVista] = useState('calendario') // oppure 'piano'
+  const [selezionato, setSelezionato] = useState(null)
   const [errore, setErrore] = useState('')
 
-  // L'evento su cui siamo arrivati dalla notifica: lo portiamo a schermo
-  // e lo mettiamo in evidenza, cosi' non devi cercarlo nell'elenco.
+  // Il mese mostrato nel calendario: parte da quello corrente
+  const oggiData = testoInData(adesso.data)
+  const [mostrato, setMostrato] = useState({ anno: oggiData.getFullYear(), mese: oggiData.getMonth() })
+
+  const indice = useMemo(() => indicizza(risposte, misurazioni), [risposte, misurazioni])
+  const settimana = settimanaDi(adesso.data)
+
+  // Arrivando da una notifica: l'evento di oggi va a schermo, evidenziato
   useEffect(() => {
     if (!eventoDaNotifica) return
     const elemento = document.getElementById('evento-' + eventoDaNotifica)
     if (elemento) elemento.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [eventoDaNotifica, eventi])
 
-  // I promemoria sono accesi su questo dispositivo? Se si', l'avviso
-  // "gli orari non fanno suonare niente" non ha piu' ragione di esserci.
+  // Promemoria accesi su questo dispositivo? E la sveglia gira?
   const [promemoriaAttivi, setPromemoriaAttivi] = useState(true)
   useEffect(() => {
     iscrittoAllePush().then(setPromemoriaAttivi)
   }, [])
-
-  // La sveglia sta girando? Lo chiediamo solo se ha senso: con l'accesso
-  // fatto e i promemoria accesi su questo dispositivo.
   const sveglia = usaStatoSveglia(Boolean(utente) && promemoriaAttivi)
 
-  const oggi = giornoDiOggi()
-  const dataDiOggi = dataInTesto()
+  if (caricamento) return <p className="nota">Carico il piano…</p>
 
-  /*
-    Le risposte di oggi, messe in una mappa per ritrovarle in fretta.
-    La chiave e' l'identificativo dell'evento: per ogni evento c'e' al
-    massimo una risposta al giorno.
-  */
-  const risposteDiOggi = new Map(
-    risposte.filter((r) => r.data === dataDiOggi).map((r) => [r.evento, r])
-  )
+  if (vista === 'piano') return <PianoSettimanale onChiudi={() => setVista('calendario')} />
 
-  /**
-   * Registra "fatto" o "saltato" per un evento di oggi.
-   * Premendo di nuovo lo stesso pulsante la risposta viene tolta:
-   * serve a correggersi senza dover cercare dove si annulla.
-   */
-  async function rispondi(evento, stato) {
-    try {
-      const gia = risposteDiOggi.get(evento.id)
-      if (gia && gia.stato === stato) {
-        await eliminaRisposta({ evento: evento.id, data: dataDiOggi })
-      } else {
-        await salvaRisposta({
-          evento: evento.id,
-          titolo: evento.titolo,
-          data: dataDiOggi,
-          stato,
-        })
-      }
-      setErrore('')
-    } catch (e) {
-      setErrore(e.message)
-    }
-  }
+  const pianoVuoto = !eventi.some((e) => !e.archiviatoIl && eventoVisibile(e))
+  const meseCorrente = { anno: oggiData.getFullYear(), mese: oggiData.getMonth() }
+  const mostraCorrente = mostrato.anno === meseCorrente.anno && mostrato.mese === meseCorrente.mese
 
-  async function gestisciSalvataggio(bozza) {
-    try {
-      if (editor.evento) {
-        await aggiornaEvento(editor.evento.id, bozza)
-      } else {
-        await creaEvento(bozza)
-      }
-      setEditor(null)
-      setErrore('')
-    } catch (e) {
-      setErrore(e.message)
-    }
-  }
+  // Nei primi tre giorni del mese: il riepilogo del mese appena finito e' pronto
+  const appenaFinito = mesePrecedente(meseCorrente.anno, meseCorrente.mese)
+  const avvisoRiepilogo = oggiData.getDate() <= 3 && mostraCorrente && !pianoVuoto
 
-  async function gestisciEliminazione(id) {
-    try {
-      await eliminaEvento(id)
-      setEditor(null)
-      setErrore('')
-    } catch (e) {
-      setErrore(e.message)
-    }
-  }
-
-  async function caricaEsempio() {
-    try {
-      await sostituisciTutto(pianoDiEsempio())
-    } catch (e) {
-      setErrore(e.message)
-    }
-  }
-
-  if (caricamento) {
-    return <p className="nota">Carico il piano…</p>
+  function apriRiepilogoPrecedente() {
+    setMostrato(appenaFinito)
+    setTimeout(() => document.getElementById('riepilogo-mese')?.scrollIntoView({ behavior: 'smooth' }), 50)
   }
 
   return (
     <>
       <div className="riga-titolo">
         <div>
-          <h2>Piano settimanale</h2>
-          <p className="nota">
-            {eventi.length === 0
-              ? 'Nessun evento ancora.'
-              : `${eventi.length} eventi a settimana · ${infoArchivio().etichetta}`}
-          </p>
+          <h2>Piano</h2>
+          <p className="nota">Tocca un giorno per vederlo e correggerlo.</p>
         </div>
+        <button className="pulsante" onClick={() => setVista('piano')}>
+          ✎ Modifica piano
+        </button>
       </div>
 
       {errore && <p className="errore">{errore}</p>}
 
-      {/* La sveglia e' ferma: i promemoria non stanno partendo.
-          E' in cima e in rosso perche' e' l'unico modo di saperlo:
-          una notifica che non arriva non fa rumore. */}
       {sveglia.stato === 'ferma' && (
         <div className="avviso-sveglia" role="alert">
           <strong>⚠️ I promemoria non stanno partendo</strong>
@@ -156,161 +126,110 @@ export default function PaginaPiano({ vaiAlPeso, eventoDaNotifica, utente }) {
         </div>
       )}
 
-      {/* Promemoria non ancora attivi: lo diciamo dove si inseriscono
-          gli orari, che e' il punto in cui uno se lo aspetta.
-          Da togliere alla fine della Fase 4. */}
-      {eventi.length > 0 && !promemoriaAttivi && (
+      {!pianoVuoto && !promemoriaAttivi && (
         <p className="messaggio tenue">
-          ⏰ Gli orari sono salvati ma <strong>non ti avvisa ancora nessuno</strong>:
-          i promemoria si attivano dalla schermata Setup.
+          ⏰ Gli orari sono salvati ma <strong>non ti avvisa ancora nessuno</strong>: i promemoria si
+          attivano dalla schermata Setup.
         </p>
       )}
 
-      {/* --- Primo avvio: piano vuoto --- */}
-      {eventi.length === 0 && (
+      {avvisoRiepilogo && (
+        <button className="avviso-riepilogo" onClick={apriRiepilogoPrecedente}>
+          📊 Il riepilogo di <strong>{NOMI_MESI[appenaFinito.mese]}</strong> è pronto
+          <span aria-hidden="true">›</span>
+        </button>
+      )}
+
+      {pianoVuoto && (
         <div className="scheda vuoto">
-          <p>
-            Il piano è vuoto. Puoi aggiungere gli eventi uno alla volta, oppure
-            partire da un piano di esempio e modificarlo: spesso è più veloce.
-          </p>
+          <p>Il piano è vuoto. Aggiungi gli allenamenti e il controllo del peso per cominciare.</p>
           <div className="pulsantiera">
-            <button className="pulsante" onClick={caricaEsempio}>
-              Carica piano di esempio
-            </button>
-            <button className="pulsante primario" onClick={() => setEditor({ giorno: oggi })}>
-              Aggiungi il primo evento
+            <button className="pulsante primario" onClick={() => setVista('piano')}>
+              Prepara il piano
             </button>
           </div>
         </div>
       )}
 
-      {/* --- I sette giorni --- */}
-      {GIORNI.map((giorno) => {
-        const delGiorno = ordinaPerOrario(eventi.filter((e) => e.giorno === giorno.numero))
-        const eOggi = giorno.numero === oggi
+      <Calendario
+        anno={mostrato.anno}
+        mese={mostrato.mese}
+        eventi={eventi}
+        indice={indice}
+        adesso={adesso}
+        settimanaCorrente={settimana}
+        selezionato={selezionato}
+        onSeleziona={setSelezionato}
+        onMesePrima={() => setMostrato(mesePrecedente(mostrato.anno, mostrato.mese))}
+        onMeseDopo={() => setMostrato(meseSuccessivo(mostrato.anno, mostrato.mese))}
+      />
+      {!mostraCorrente && (
+        <button className="pulsante torna-oggi" onClick={() => setMostrato(meseCorrente)}>
+          Torna a oggi
+        </button>
+      )}
 
+      {/* --- La settimana corrente, in dettaglio --- */}
+      <h3 className="titolo-sezione">Questa settimana</h3>
+      {settimana.map((data) => {
+        const esiti = esitiDelGiorno(eventi, indice, data, adesso)
+        const { parti } = coloreGiorno(esiti)
+        const eOggi = data === adesso.data
         return (
-          <section
-            key={giorno.numero}
-            className={'scheda giorno' + (eOggi ? ' oggi' : '')}
-          >
+          <section key={data} className={'scheda giorno' + (eOggi ? ' oggi' : '') + (data > adesso.data ? ' futuro' : '')}>
             <div className="intestazione-giorno">
               <h3>
-                {giorno.nome}
+                {nomeData(data)}
                 {eOggi && <span className="pillola">oggi</span>}
-                {eOggi && delGiorno.length > 0 && (
+                {parti.totale > 0 && (
                   <span className="conteggio-oggi">
-                    {delGiorno.filter((e) => risposteDiOggi.get(e.id)?.stato === 'fatto').length}
-                    /{delGiorno.length} fatti
+                    {parti.fatti}/{parti.totale} fatti
                   </span>
                 )}
               </h3>
-              <button
-                className="pulsante-tondo"
-                onClick={() => setEditor({ giorno: giorno.numero })}
-                aria-label={'Aggiungi evento di ' + giorno.nome}
-                title={'Aggiungi evento di ' + giorno.nome}
-              >
-                +
-              </button>
             </div>
-
-            {delGiorno.length === 0 ? (
-              <p className="nota">Niente in programma.</p>
-            ) : (
-              <ul className="lista-eventi">
-                {delGiorno.map((evento) => {
-                  const tipo = tipoEvento(evento.tipo)
-                  const risposta = eOggi ? risposteDiOggi.get(evento.id) : null
-                  const stato = risposta ? statoRisposta(risposta.stato) : null
-
-                  return (
-                    <li
-                      key={evento.id}
-                      id={'evento-' + evento.id}
-                      className={eventoDaNotifica === evento.id ? 'in-evidenza' : undefined}
-                    >
-                      <button
-                        className={'evento' + (stato ? ' con-risposta stato-' + risposta.stato : '')}
-                        onClick={() => setEditor({ evento })}
-                      >
-                        <span className="orario">{evento.orario}</span>
-                        <span
-                          className="barra-tipo"
-                          style={{ background: tipo.colore }}
-                          aria-hidden="true"
-                        />
-                        <span className="testo-evento">
-                          <strong>{evento.titolo}</strong>
-                          <span className="nota">
-                            {tipo.emoji} {tipo.nome}
-                          </span>
-                        </span>
-                        <span className="freccia" aria-hidden="true">
-                          ›
-                        </span>
-                      </button>
-
-                      {/* Si risponde solo per oggi: il piano e' ricorrente,
-                          e rispondere per lunedi' prossimo non vuol dire nulla. */}
-                      {eOggi && (
-                        <div className="controlli-risposta">
-                          {evento.tipo === 'peso' ? (
-                            <button
-                              className="risposta-pulsante peso"
-                              onClick={() => vaiAlPeso?.()}
-                            >
-                              ⚖️ Registra il peso
-                            </button>
-                          ) : (
-                            <>
-                              <button
-                                className={
-                                  'risposta-pulsante fatto' +
-                                  (risposta?.stato === 'fatto' ? ' scelto' : '')
-                                }
-                                onClick={() => rispondi(evento, 'fatto')}
-                                aria-pressed={risposta?.stato === 'fatto'}
-                              >
-                                ✓ Fatto
-                              </button>
-                              <button
-                                className={
-                                  'risposta-pulsante saltato' +
-                                  (risposta?.stato === 'saltato' ? ' scelto' : '')
-                                }
-                                onClick={() => rispondi(evento, 'saltato')}
-                                aria-pressed={risposta?.stato === 'saltato'}
-                              >
-                                × Saltato
-                              </button>
-                              {risposta && (
-                                <span className="nota annulla-suggerimento">
-                                  tocca di nuovo per annullare
-                                </span>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
+            <EsitiDelGiorno
+              data={data}
+              esiti={esiti}
+              onErrore={setErrore}
+              vaiAlPeso={vaiAlPeso}
+              eventoInEvidenza={eOggi ? eventoDaNotifica : null}
+            />
           </section>
         )
       })}
 
-      {/* --- Il pannello di modifica, quando serve --- */}
-      {editor && (
-        <EditorEvento
-          evento={editor.evento}
-          giornoIniziale={editor.giorno}
-          onSalva={gestisciSalvataggio}
-          onElimina={gestisciEliminazione}
-          onChiudi={() => setEditor(null)}
-        />
+      {/* --- Il riepilogo del mese mostrato --- */}
+      {!pianoVuoto && (
+        <RiepilogoMese eventi={eventi} indice={indice} anno={mostrato.anno} mese={mostrato.mese} adesso={adesso} />
+      )}
+
+      {/* --- Il dettaglio del giorno toccato --- */}
+      {selezionato && (
+        <div className="velo" onClick={() => setSelezionato(null)}>
+          <div className="pannello" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="titolo-giorno">
+            <div className="maniglia" aria-hidden="true" />
+            <div className="riga-titolo">
+              <h2 id="titolo-giorno">{nomeData(selezionato)}</h2>
+              <button className="pulsante" onClick={() => setSelezionato(null)}>
+                Chiudi
+              </button>
+            </div>
+            {selezionato > adesso.data && (
+              <p className="nota">È un giorno futuro: gli esiti si segnano quando arriva.</p>
+            )}
+            {errore && <p className="errore">{errore}</p>}
+            <EsitiDelGiorno
+              data={selezionato}
+              esiti={esitiDelGiorno(eventi, indice, selezionato, adesso)}
+              onErrore={setErrore}
+              vaiAlPeso={() => {
+                setSelezionato(null)
+                vaiAlPeso?.()
+              }}
+            />
+          </div>
+        </div>
       )}
     </>
   )

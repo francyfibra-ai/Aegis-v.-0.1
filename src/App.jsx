@@ -150,7 +150,7 @@ export default function App() {
           <PaginaPiano
             eventoDaNotifica={eventoDaNotifica?.id ?? null}
             utente={utente}
-            vaiAlPeso={() => setSchermata('peso')}
+            vaiAlPeso={vaiARegistrarePeso}
           />
         )}
         {schermata === 'peso' && (
