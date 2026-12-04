@@ -27,7 +27,7 @@ Aegis ti avvisa sul telefono, ti chiede se l'hai fatto e ti mostra il mese a col
   </tr>
   <tr>
     <td align="center"><b>Il mese</b><br><sub>Verde se è tutto fatto, rosso se è tutto saltato, diviso se è misto. La settimana corrente è incorniciata.</sub></td>
-    <td align="center"><b>Un giorno</b><br><sub>Toccando una casella si vedono gli eventi di quella data, e gli esiti si segnano o si correggono.</sub></td>
+    <td align="center"><b>Un giorno</b><br><sub>Toccando una casella sale un pop-up: attività, orari, Fatto e Saltato da segnare o correggere, e le modifiche al piano.</sub></td>
     <td align="center"><b>Il riepilogo</b><br><sub>Completamento, andamento per giorno, orario e allenamento, confronto col mese prima.</sub></td>
   </tr>
   <tr>
